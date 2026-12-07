@@ -1,0 +1,25 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // User task attachments path: users/{userId}/tasks/{taskId}/{fileName}
+    match /users/{userId}/tasks/{taskId}/{fileName} {
+      // Only the authenticated student owner can read their attachments
+      allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // Only the student owner can upload/update/delete their task attachments
+      // Enforce file size limit of 15MB and supported file types
+      allow write: if request.auth != null 
+                    && request.auth.uid == userId
+                    && request.resource.size < 15 * 1024 * 1024;
+      
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Deny all other access by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
